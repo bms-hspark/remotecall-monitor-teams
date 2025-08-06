@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RemoteCall Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.9);
+            font-weight: 300;
+        }
+
+        .control-panel, .auth-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .form-input:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover:before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .user-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .user-id {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-active {
+            background: #4ade80;
+            box-shadow: 0 0 10px #4ade80;
+        }
+
+        .status-inactive {
+            background: #64748b;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .user-info {
+            color: rgba(255, 255, 255, 0.9);
+            line-height: 1.6;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .info-value {
+            font-weight: 500;
+            color: white;
+            word-break: break-all;
+        }
+
+        .not-in-use {
+            text-align: center;
+            color: #4ade80;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-top: 10px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: white;
+            font-size: 1.1rem;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .success-message {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2rem;
+            }
+            
+            .control-panel, .auth-panel {
+                padding: 20px;
+            }
+            
+            .results-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🖥️ RemoteCall Monitor</h1>
+            <p class="subtitle">실시간 사용자 상태 모니터링</p>
+        </div>
+
+        <div class="auth-panel">
+            <div class="form-group">
+                <label class="form-label" for="userID">사용자 ID</label>
+                <input 
+                    type="text" 
+                    id="userID" 
+                    class="form-input" 
+                    placeholder="사용자 ID를 입력하세요"
+                    autocomplete="username"
+                >
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="userPassword">패스워드</label>
+                <input 
+                    type="password" 
+                    id="userPassword" 
+                    class="form-input" 
+                    placeholder="패스워드를 입력하세요"
+                    autocomplete="current-password"
+                >
+            </div>
+            <button class="btn" onclick="authenticateUser()">
+                <span>🔍 인증 및 사용 현황 조회</span>
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>사용자 상태를 확인하고 있습니다...</div>
+        </div>
+
+        <div class="results-container" id="results"></div>
+    </div>
+
+    <script>
+        let isLoading = false;
+        let authenticatedData = null;
+
+        // SHA256 해시 함수
+        async function simpleHash(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // 해시로부터 실제 리모트콜 패스워드 생성
+        async function deriveRealPassword(authHash) {
+            try {
+                // 해시에서 키 생성
+                const keyBytes = [];
+                for (let i = 0; i < 32; i += 2) {
+                    const hexPair = authHash.substring(i, i + 2);
+                    keyBytes.push(parseInt(hexPair, 16));
+                }
+                
+                // 미리 계산된 암호화 데이터
+                const encryptedData = [48, 114, 242, 50, 139, 10, 35, 195, 145, 72, 220, 201, 108, 111, 15, 48];
+                
+                // XOR 복호화
+                const decryptedBytes = encryptedData.map((enc, index) => enc ^ keyBytes[index]);
+                
+                // Base64 변환
+                const binaryString = String.fromCharCode(...decryptedBytes);
+                return btoa(binaryString);
+                
+            } catch (error) {
+                throw new Error('Password derivation failed');
+            }
+        }
+
+        // 실제 리모트콜 API 호출로 인증 검증
+        async function checkRemoteCallAuth(testId, password) {
+            try {
+                const params = new URLSearchParams({
+                    id: testId,
+                    password: password,
+                    localip: '',
+                    os: '',
+                    pcname: '',
+                    mac: '',
+                    lang: 'ko',
+                    productkey: 'RCALL',
+                    usessl: '0',
+                    version: '7.4.0.10'
+                });
+
+                const response = await fetch('http://www.startsupport.com/AuthWeb/AgentLoad.aspx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const xmlText = await response.text();
+                
+                // XML 파싱해서 오류 체크
+                const cleanXml = xmlText.replace('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', '').trim();
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(cleanXml, 'text/xml');
+                
+                // 에러 응답 체크
+                const result = xmlDoc.querySelector('RESULT');
+                if (result) {
+                    const retCode = result.querySelector('RETCODE')?.textContent?.trim();
+                    if (retCode === '999') {
+                        return { success: false, passwordError: true };
+                    }
+                }
+                
+                // 성공 응답 (INUSERLIST 있거나 없거나)
+                return { success: true };
+                
+            } catch (error) {
+                console.error('API 호출 오류:', error);
+                throw new Error('네트워크 오류가 발생했습니다.');
+            }
+        }
+
+        // 사용자 인증 및 바로 조회
+        async function authenticateUser() {
+            const userID = document.getElementById('userID').value.trim();
+            const userPassword = document.getElementById('userPassword').value.trim();
+            
+            if (!userID || !userPassword) {
+                showError('ID와 패스워드를 모두 입력해주세요.');
+                return false;
+            }
+
+            const authButton = document.querySelector('.auth-panel .btn');
+            const originalButtonText = authButton.innerHTML;
+
+            try {
+                // 로딩 상태 표시
+                authButton.disabled = true;
+                authButton.innerHTML = '<span>⏳ 인증 중...</span>';
+
+                // 1. 사용자 입력으로 해시 생성
+                const authString = `${userID}:${userPassword}:RCALL2024`;
+                const authHash = await simpleHash(authString);
+                
+                // 2. 해시로부터 리모트콜 패스워드 복호화
+                const remoteCallPassword = await deriveRealPassword(authHash);
+                
+                // 3. 실제 리모트콜 API 호출해서 인증 테스트 (bluemoon1으로 테스트)
+                const apiResult = await checkRemoteCallAuth('bluemoon1', remoteCallPassword);
+                
+                // 4. API 응답으로 인증 성공/실패 판단
+                if (!apiResult.success || apiResult.passwordError) {
+                    throw new Error('인증 실패: 잘못된 사용자 정보입니다.');
+                }
+                
+                // 5. 성공하면 데이터 저장
+                const accountList = ['bluemoon1', 'bluemoon2', 'bluemoon3', 'bluemoon4', 'bluemoon5', 'bluemoon6', 'bluemoon7'];
+                authenticatedData = { accountList, realPassword: remoteCallPassword };
+                
+                // 6. 인증 성공 후 바로 사용 현황 조회 실행
+                authButton.innerHTML = '<span>✅ 인증 완료 - 조회 중...</span>';
+                await checkAllUsers();
+                
+                // 7. 인증 완료 후 UI 변경
+                document.getElementById('userID').disabled = true;
+                document.getElementById('userPassword').disabled = true;
+                
+                // 라벨 업데이트
+                document.querySelector('label[for="userID"]').textContent = '✅ 인증된 사용자 ID';
+                document.querySelector('label[for="userPassword"]').textContent = '✅ 인증 완료';
+                
+                authButton.disabled = false;
+                authButton.innerHTML = '<span>🔄 다시 조회</span>';
+                authButton.onclick = checkAllUsers;
+                
+                return true;
+            } catch (error) {
+                // 인증 실패시 원래 상태로 복원
+                authButton.disabled = false;
+                authButton.innerHTML = originalButtonText;
+                showError('❌ ' + error.message);
+                return false;
+            }
+        }
+
+        // 전체 사용자 현황 조회
+        async function checkAllUsers() {
+            if (isLoading) return;
+            
+            if (!authenticatedData) {
+                showError('❌ 먼저 인증을 완료해주세요.');
+                return;
+            }
+
+            const { realPassword, accountList } = authenticatedData;
+
+            isLoading = true;
+            const loadingEl = document.getElementById('loading');
+            const resultsEl = document.getElementById('results');
+            const authButton = document.querySelector('.auth-panel .btn');
+
+            // UI 상태 변경
+            loadingEl.style.display = 'block';
+            resultsEl.innerHTML = '';
+            
+            // 재조회 버튼 비활성화
+            if (authButton && authButton.innerHTML.includes('다시 조회')) {
+                authButton.disabled = true;
+                authButton.innerHTML = '<span>⏳ 조회 중...</span>';
+            }
+
+            try {
+                // 각 계정에 대해 순차 조회
+                for (let i = 0; i < accountList.length; i++) {
+                    const id = accountList[i];
+                    try {
+                        const result = await checkUser(id, realPassword);
+                        
+                        // 패스워드 오류 체크
+                        if (result.passwordError) {
+                            showError('❌ 시스템 인증 오류가 발생했습니다.');
+                            break;
+                        }
+                        
+                        // 개별 카드 추가 (깜빡거림 방지)
+                        addUserCard(id, result, i);
+                        
+                    } catch (error) {
+                        addUserCard(id, { 
+                            error: true, 
+                            message: error.message 
+                        }, i);
+                    }
+                    
+                    // 요청 간 간격
+                    if (i < accountList.length - 1) {
+                        await new Promise(resolve => setTimeout(resolve, 300));
+                    }
+                }
+                
+            } catch (error) {
+                console.error('전체 조회 중 오류:', error);
+                showError('조회 중 오류가 발생했습니다: ' + error.message);
+            } finally {
+                isLoading = false;
+                loadingEl.style.display = 'none';
+                
+                // 재조회 버튼 다시 활성화
+                if (authButton && authButton.innerHTML.includes('조회 중')) {
+                    authButton.disabled = false;
+                    authButton.innerHTML = '<span>🔄 다시 조회</span>';
+                }
+            }
+        }
+
+        async function checkUser(id, password) {
+            const params = new URLSearchParams({
+                id: id,
+                password: password,
+                localip: '',
+                os: '',
+                pcname: '',
+                mac: '',
+                lang: 'ko',
+                productkey: 'RCALL',
+                usessl: '0',
+                version: '7.4.0.10'
+            });
+
+            const response = await fetch('http://www.startsupport.com/AuthWeb/AgentLoad.aspx', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: params
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const xmlText = await response.text();
+            return parseXmlResponse(xmlText);
+        }
+
+        function parseXmlResponse(xmlText) {
+            try {
+                const cleanXml = xmlText.replace('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', '').trim();
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(cleanXml, 'text/xml');
+                
+                // 먼저 에러 응답 체크
+                const result = xmlDoc.querySelector('RESULT');
+                if (result) {
+                    const retCode = result.querySelector('RETCODE')?.textContent?.trim();
+                    const message = result.querySelector('MESSAGE')?.textContent?.trim();
+                    
+                    if (retCode === '999') {
+                        return { 
+                            passwordError: true, 
+                            message: message || '패스워드가 잘못되었습니다.' 
+                        };
+                    }
+                }
+                
+                const inUserList = xmlDoc.querySelector('INUSERLIST');
+                
+                if (!inUserList) {
+                    return { inUse: false };
+                }
+
+                const pcName = inUserList.querySelector('PCNAME')?.textContent?.trim() || '값이 없음';
+                const mac = inUserList.querySelector('MAC')?.textContent?.trim() || '값이 없음';
+                const localAddr = inUserList.querySelector('LOCALADDR')?.textContent?.trim() || '값이 없음';
+
+                return {
+                    inUse: true,
+                    pcName,
+                    mac,
+                    localAddr
+                };
+            } catch (error) {
+                console.error('XML 파싱 오류:', error);
+                throw new Error('응답 데이터 파싱 실패');
+            }
+        }
+
+        function addUserCard(id, result, index) {
+            const resultsEl = document.getElementById('results');
+            const { inUse, pcName, mac, localAddr, error, message, passwordError } = result;
+            
+            let cardHtml = '';
+            
+            if (error) {
+                cardHtml = `
+                    <div class="user-card" style="animation-delay: ${index * 0.1}s">
+                        <div class="user-id">
+                            <span class="status-indicator status-inactive"></span>
+                            ${id}
+                        </div>
+                        <div class="error-message">
+                            오류: ${message}
+                        </div>
+                    </div>
+                `;
+            } else if (!inUse) {
+                cardHtml = `
+                    <div class="user-card" style="animation-delay: ${index * 0.1}s">
+                        <div class="user-id">
+                            <span class="status-indicator status-inactive"></span>
+                            ${id}
+                        </div>
+                        <div class="not-in-use">✅ 사용 중이지 않음</div>
+                    </div>
+                `;
+            } else {
+                cardHtml = `
+                    <div class="user-card" style="animation-delay: ${index * 0.1}s">
+                        <div class="user-id">
+                            <span class="status-indicator status-active"></span>
+                            ${id}
+                        </div>
+                        <div class="user-info">
+                            <div class="info-item">
+                                <span class="info-label">PC명:</span>
+                                <span class="info-value">${pcName}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">MAC:</span>
+                                <span class="info-value">${mac}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">IP주소:</span>
+                                <span class="info-value">${localAddr}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 새 카드 추가 (깜빡거림 없음)
+            resultsEl.insertAdjacentHTML('beforeend', cardHtml);
+        }
+
+        function showError(message) {
+            const resultsEl = document.getElementById('results');
+            resultsEl.innerHTML = `
+                <div class="error-message">
+                    ${message}
+                </div>
+            `;
+        }
+
+        function showSuccess(message) {
+            const resultsEl = document.getElementById('results');
+            resultsEl.innerHTML = `
+                <div class="success-message">
+                    ${message}
+                </div>
+            `;
+        }
+
+        // 초기화 및 이벤트 리스너
+        window.addEventListener('load', function() {
+            console.log('RemoteCall Monitor 로드 완료');
+            document.getElementById('userID').focus();
+            
+            // Enter 키로 인증 및 조회 실행
+            document.getElementById('userID').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('userPassword').focus();
+                }
+            });
+            
+            document.getElementById('userPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    authenticateUser();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
